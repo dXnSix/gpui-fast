@@ -1,15 +1,14 @@
 # Modified by Longbridge for gpui-fast publication.
 [package]
 name = "gpui-fast-web"
-version = "0.1.19"
+version = "0.1.22"
 publish = ["crates-io"]
 edition = "2024"
 license = "Apache-2.0"
 autoexamples = false
 repository = "https://github.com/longbridge/gpui-fast"
-homepage = "https://github.com/longbridge/gpui-fast"
 readme = "README.md"
-documentation = "https://docs.rs/gpui-fast-web/0.1.19/gpui_web/"
+documentation = "https://docs.rs/gpui-fast-web/0.1.22/gpui_web/"
 description = "gpui_web: GPUI with gpui-fast rendering and layout optimizations"
 autobenches = false
 autotests = false
@@ -37,12 +36,16 @@ version = "1.10"
 [target."cfg(target_family = \"wasm\")".dependencies.gpui]
 default-features = false
 package = "gpui-fast"
-version = "^0.1.19"
+version = "^0.1.22"
 path = "../gpui"
+
+[target."cfg(target_family = \"wasm\")".dependencies.gpui_util]
+package = "gpui-pre-util"
+version = "=0.3.16"
 
 [target."cfg(target_family = \"wasm\")".dependencies.scheduler]
 package = "gpui-fast-scheduler"
-version = "^0.1.19"
+version = "^0.1.22"
 path = "../scheduler"
 
 [target."cfg(target_family = \"wasm\")".dependencies.parking_lot]
@@ -51,12 +54,12 @@ features = ["nightly"]
 
 [target."cfg(target_family = \"wasm\")".dependencies.gpui_wgpu]
 package = "gpui-fast-wgpu"
-version = "^0.1.19"
+version = "^0.1.22"
 path = "../gpui_wgpu"
 
 [target."cfg(target_family = \"wasm\")".dependencies.http_client]
 package = "gpui-pre-http-client"
-version = "=0.3.14"
+version = "=0.3.16"
 
 [target."cfg(target_family = \"wasm\")".dependencies.anyhow]
 version = "1.0.86"

@@ -22,6 +22,7 @@ use windows::Win32::{
         DirectManipulation::{DIRECTMANIPULATION_INERTIA, DIRECTMANIPULATION_RUNNING},
         Gdi::ValidateRect,
     },
+    UI::WindowsAndMessaging::IsWindow,
 };
 
 /// How long a touchpad contact keeps Direct Manipulation updating before its gesture starts.
@@ -115,6 +116,38 @@ impl Worker {
     pub(crate) fn watch(&mut self, device: &ID3D11Device) {
         self.device_wake = DeviceWake::start(device, &self.wake);
     }
+
+    /// After the session's device monitor ran: registers for removal of the device it
+    /// recreated, if it recreated one.
+    pub(crate) fn watch_recovered(&mut self, device: &WatchedDevice) {
+        if let Some(recovered) = device.0.lock().1.take() {
+            self.watch(&recovered);
+        }
+    }
+}
+
+/// The device the VSync worker registers for removal: the session's device, and the one
+/// zed#67885's device monitor recreated after a loss, until the worker takes it.
+#[derive(Clone)]
+pub(crate) struct WatchedDevice(Arc<parking_lot::Mutex<(ID3D11Device, Option<ID3D11Device>)>>);
+
+impl WatchedDevice {
+    pub(crate) fn new(graphics: &crate::graphics::GraphicsSession) -> Self {
+        let device = gpui_d3d11::fast::device(graphics);
+        Self(Arc::new(parking_lot::Mutex::new((device, None))))
+    }
+
+    /// Called from the device monitor's recovery callback with the new session snapshot.
+    pub(crate) fn recovered(&self, graphics: &crate::graphics::GraphicsSession) {
+        let device = gpui_d3d11::fast::device(graphics);
+        let mut watched = self.0.lock();
+        watched.0 = device.clone();
+        watched.1 = Some(device);
+    }
+
+    pub(crate) fn device(&self) -> ID3D11Device {
+        self.0.lock().0.clone()
+    }
 }
 
 pub(crate) fn frame_wake(coordinator: &DrawCoordinator) -> Arc<FrameWake> {
@@ -125,9 +158,33 @@ pub(crate) fn frame_wake(coordinator: &DrawCoordinator) -> Arc<FrameWake> {
 pub(crate) fn take_request(hwnd: HWND, request: &FrameRequest) -> bool {
     #[cfg(test)]
     crate::fast::native_tests::before_frame_request(hwnd);
-    #[cfg(not(test))]
-    let _ = hwnd;
-    request.take()
+    // The main thread may destroy a window while the VSync thread still holds its handle;
+    // skip it instead of letting the caller call RedrawWindow on an invalid HWND.
+    request.take() && unsafe { IsWindow(Some(hwnd)) }.as_bool()
+}
+
+/// A gap longer than this between frames means the worker woke from idle.
+const IDLE_GAP: std::time::Duration = std::time::Duration::from_millis(40);
+
+thread_local! {
+    static LAST_FRAME: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
+}
+
+/// Waits for the VSync that paces the next frame on the VSync worker thread.
+///
+/// A worker woken from idle draws at once: DWM has nothing queued for the window, so the
+/// Present lands at the next composition anyway, while `DwmFlush` after an idle period tends
+/// to return early and fall back to sleeping a full interval. Frames that follow closely stay
+/// on VSync, so continuous animation cannot spin.
+pub(crate) fn next(vsync: &crate::vsync::VSyncProvider) -> gpui::FrameRequestSource {
+    let idle = LAST_FRAME.get().is_none_or(|at| at.elapsed() > IDLE_GAP);
+    let source = if idle {
+        gpui::FrameRequestSource::LocalSchedule
+    } else {
+        vsync.wait_for_vsync()
+    };
+    LAST_FRAME.set(Some(Instant::now()));
+    source
 }
 
 pub(crate) fn stop_vsync(stop: Arc<AtomicBool>, coordinator: &DrawCoordinator) {

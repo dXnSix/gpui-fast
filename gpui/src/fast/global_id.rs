@@ -2,7 +2,7 @@
 //! Reuse global element ids across frames using upstream's incremental path hash.
 
 use crate::GlobalElementId;
-use collections::FxHashMap;
+use gpui_util::collections::FxHashMap;
 use std::mem;
 
 /// The global id of the element id stack of `window`, handed out again from
@@ -20,8 +20,8 @@ pub(crate) fn current(window: &mut crate::Window) -> GlobalElementId {
 /// the whole element id stack to be dropped id by id when the frame is done.
 #[derive(Default)]
 pub(crate) struct GlobalIdCache {
-    previous: FxHashMap<u64, GlobalElementId>,
-    current: FxHashMap<u64, GlobalElementId>,
+    previous: FxHashMap<crate::PathHash, GlobalElementId>,
+    current: FxHashMap<crate::PathHash, GlobalElementId>,
 }
 
 impl GlobalIdCache {
@@ -70,7 +70,7 @@ mod tests {
             )
         };
         let hash = |id: &GlobalElementId| {
-            BuildHasherDefault::<collections::FxHasher>::default().hash_one(id)
+            BuildHasherDefault::<gpui_util::collections::FxHasher>::default().hash_one(id)
         };
 
         let a = path(&["root", "table", "row"]);

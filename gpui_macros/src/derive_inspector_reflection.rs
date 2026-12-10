@@ -1,3 +1,4 @@
+// Modified by Longbridge for gpui-fast.
 //! Implements `#[derive_inspector_reflection]` macro to provide runtime access to trait methods
 //! that have the shape `fn method(self) -> Self`. This code was generated using Zed Agent with Claude Opus 4.
 

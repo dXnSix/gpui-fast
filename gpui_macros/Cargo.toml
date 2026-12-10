@@ -1,15 +1,14 @@
 # Modified by Longbridge for gpui-fast publication.
 [package]
 name = "gpui-fast-macros"
-version = "0.1.19"
+version = "0.1.22"
 edition = "2024"
 publish = ["crates-io"]
 license = "Apache-2.0"
 description = "gpui_macros: GPUI with gpui-fast rendering and layout optimizations"
 repository = "https://github.com/longbridge/gpui-fast"
-homepage = "https://github.com/longbridge/gpui-fast"
 readme = "README.md"
-documentation = "https://docs.rs/gpui-fast-macros/0.1.19/gpui_macros/"
+documentation = "https://docs.rs/gpui-fast-macros/0.1.22/gpui_macros/"
 autoexamples = false
 autobenches = false
 autotests = false

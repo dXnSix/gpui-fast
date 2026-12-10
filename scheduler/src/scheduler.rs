@@ -1,7 +1,5 @@
-// Modified by Longbridge for gpui-fast.
 mod clock;
 mod executor;
-mod fast;
 mod test_scheduler;
 #[cfg(test)]
 mod tests;
