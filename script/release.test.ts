@@ -22,7 +22,7 @@ test("publication validates caret sibling requirements and rejects exact pins", 
       manifests[crate] = {
         package: { name: fastName(crate), license: "Apache-2.0", description: "Release fixture",
           version: "0.1.6", edition: "2021", publish: ["crates-io"],
-          repository: config.repository, homepage: config.homepage },
+          repository: config.repository },
       };
     }
     manifests.gpui_platform.dependencies = {
@@ -80,6 +80,14 @@ test("release dependencies replace wgpu's Git revision with its registry release
   expect(dependency("wgpu", { workspace: true, features: ["wgsl"] }, workspace, config, "0.1.5")).toEqual({
     version: config.wgpu_version, "default-features": false, features: ["wgsl"],
   });
+});
+
+test("release dependencies require wgpu as a caret requirement, like gpui-pre", () => {
+  // An exact pin conflicts with gpui-pre's `^30.0.1` once a lockfile holds a newer patch.
+  expect(config.wgpu_version).not.toStartWith("=");
+  const workspace = { dependencies: { wgpu: { git: "https://github.com/gfx-rs/wgpu", rev: "cddb2f5" } } };
+  expect(dependency("wgpu", { workspace: true }, workspace, { ...config, wgpu_version: "=30.0.1" }, "0.1.5"))
+    .toEqual({ version: "30.0.1" });
 });
 
 test("gpui_wgpu is adapted to the registry wgpu, and unknown queue setup is refused", () => {

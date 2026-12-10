@@ -590,7 +590,7 @@ impl WgpuExternalRenderer {
         self.core.fast_frame.partial = partial;
         let result = self
             .core
-            .render_frame(scene, view, size, wgpu::Color::TRANSPARENT);
+            .render_frame(scene, view, size, wgpu::Color::TRANSPARENT, None);
         self.core.fast_frame.partial = None;
         result.map(|_| ())
     }

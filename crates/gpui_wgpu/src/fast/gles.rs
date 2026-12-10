@@ -17,6 +17,8 @@ pub(crate) struct AdapterFacts {
     pub(crate) backend: wgpu::Backend,
     /// `DownlevelFlags::VERTEX_STORAGE`: vertex shaders may read storage buffers.
     pub(crate) vertex_storage: bool,
+    /// `DownlevelFlags::FRAGMENT_STORAGE`: fragment shaders may read storage buffers.
+    pub(crate) fragment_storage: bool,
     pub(crate) max_storage_buffers_per_shader_stage: u32,
     /// Compiled for the web, where GL is WebGL2.
     pub(crate) wasm: bool,
@@ -24,12 +26,11 @@ pub(crate) struct AdapterFacts {
 
 impl AdapterFacts {
     pub(crate) fn of(adapter: &wgpu::Adapter) -> Self {
+        let flags = adapter.get_downlevel_capabilities().flags;
         Self {
             backend: adapter.get_info().backend,
-            vertex_storage: adapter
-                .get_downlevel_capabilities()
-                .flags
-                .contains(wgpu::DownlevelFlags::VERTEX_STORAGE),
+            vertex_storage: flags.contains(wgpu::DownlevelFlags::VERTEX_STORAGE),
+            fragment_storage: flags.contains(wgpu::DownlevelFlags::FRAGMENT_STORAGE),
             max_storage_buffers_per_shader_stage: adapter
                 .limits()
                 .max_storage_buffers_per_shader_stage,
@@ -39,7 +40,10 @@ impl AdapterFacts {
 
     fn uses_instance_textures(&self) -> bool {
         self.backend == wgpu::Backend::Gl
-            && (self.wasm || !self.vertex_storage || self.max_storage_buffers_per_shader_stage == 0)
+            && (self.wasm
+                || !self.vertex_storage
+                || !self.fragment_storage
+                || self.max_storage_buffers_per_shader_stage == 0)
     }
 }
 
@@ -122,6 +126,7 @@ mod tests {
             AdapterFacts {
                 backend: wgpu::Backend::Gl,
                 vertex_storage,
+                fragment_storage: true,
                 max_storage_buffers_per_shader_stage: max_storage,
                 wasm: false,
             }
@@ -161,6 +166,12 @@ mod tests {
             // Storage buffers exist, but not in vertex shaders.
             let facts = gl(false, 4);
             assert!(facts.uses_instance_textures());
+            // Storage buffers exist in vertex shaders, but not fragment shaders.
+            let no_frag = AdapterFacts {
+                fragment_storage: false,
+                ..gl(true, 4)
+            };
+            assert!(no_frag.uses_instance_textures());
             // Or the flag is set but no buffers are exposed.
             assert!(gl(true, 0).uses_instance_textures());
         }
@@ -188,6 +199,7 @@ mod tests {
             let facts = AdapterFacts {
                 backend: wgpu::Backend::Vulkan,
                 vertex_storage: false,
+                fragment_storage: false,
                 max_storage_buffers_per_shader_stage: 0,
                 wasm: false,
             };
