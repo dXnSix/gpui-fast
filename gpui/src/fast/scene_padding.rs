@@ -98,7 +98,7 @@ mod tests {
         });
         no_padding!(Underline {
             order,
-            pad,
+            wave_thickness,
             bounds,
             content_mask,
             color,
